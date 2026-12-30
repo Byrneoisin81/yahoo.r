@@ -1,12 +1,12 @@
-ttwo
-apple
 library(tidyverse)
 library(forecast)
 library(ggplot2)
-#Extracting prices data
+
+
+
 apple_data <- apple$prices
 ttwo_data <- ttwo$prices
-#Converting dates and arranging observations
+
 apple_data <- apple_data %>%
   mutate(date = as.Date(date)) %>%
   arrange(date)
@@ -15,69 +15,123 @@ ttwo_data <- ttwo_data %>%
   mutate(date = as.Date(date)) %>%
   arrange(date)
 
-ttwo_data <- ttwo_data %>%
-  mutate(date = as.Date(date)) %>%
-  arrange(date)
-
-#Plot for apple data#
 ggplot(apple_data, aes(x = date, y = adjusted)) +
   geom_line() +
-  labs(title = "Apple Adjusted Closing Prices",
-       x = "Date",
-       y = "Adjusted Price") +
+  labs(
+    title = "Apple Adjusted Closing Prices",
+    x = "Date",
+    y = "Adjusted Price"
+  ) +
   theme_minimal()
 
-#Plot for ttwo data#
 ggplot(ttwo_data, aes(x = date, y = adjusted)) +
   geom_line() +
-  labs(title = "Take-Two Adjusted Closing Prices",
-       x = "Date",
-       y = "Adjusted Price") +
+  labs(
+    title = "Take-Two Adjusted Closing Prices",
+    x = "Date",
+    y = "Adjusted Price"
+  ) +
   theme_minimal()
 
-compare_models <- function(data, company) {
+apple_prices <- as.numeric(apple_data$adjusted)
 
-  # Extract adjusted closing prices
-  prices <- data$adjusted
+apple_prices <- na.omit(apple_prices)
 
-  # Training and testing data
-  n <- length(prices)
-  train <- prices[1:(n - 20)]
-  test <- prices[(n - 19):n]
+n_apple <- length(apple_prices)
 
-  # Fit the models
-  naive_model <- naive(train, h = 20)
+apple_train <- head(apple_prices, n_apple - 20)
 
-  drift_model <- rwf(train, h = 20, drift = TRUE)
+apple_test <- tail(apple_prices, 20)
 
-  arima_model <- auto.arima(train)
-  arima_forecast <- forecast(arima_model, h = 20)
+# Naive model
+apple_naive <- naive(apple_train, h = 20)
 
-  # Calculate forecasting accuracy
-  results <- data.frame(
-    Model = c("Naive", "Drift", "ARIMA"),
-    RMSE = c(
-      accuracy(naive_model, test)[2, "RMSE"],
-      accuracy(drift_model, test)[2, "RMSE"],
-      accuracy(arima_forecast, test)[2, "RMSE"]
-    ),
-    MAE = c(
-      accuracy(naive_model, test)[2, "MAE"],
-      accuracy(drift_model, test)[2, "MAE"],
-      accuracy(arima_forecast, test)[2, "MAE"]
-    )
+
+# Drift model
+apple_drift <- rwf(apple_train, h = 20, drift = TRUE)
+
+
+# ARIMA model
+apple_arima <- auto.arima(apple_train)
+
+apple_arima_forecast <- forecast(apple_arima, h = 20)
+
+apple_results <- data.frame(
+
+  Model = c("Naive", "Drift", "ARIMA"),
+
+  RMSE = c(
+    sqrt(mean((apple_test - apple_naive$mean)^2)),
+    sqrt(mean((apple_test - apple_drift$mean)^2)),
+    sqrt(mean((apple_test - apple_arima_forecast$mean)^2))
+  ),
+
+  MAE = c(
+    mean(abs(apple_test - apple_naive$mean)),
+    mean(abs(apple_test - apple_drift$mean)),
+    mean(abs(apple_test - apple_arima_forecast$mean))
   )
+)
 
-  print(company)
-  print(results)
+cat("\nAPPLE FORECASTING RESULTS\n")
 
-  return(results)
-}
+print(apple_results)
+##Ttwo##
 
-apple_results <- compare_models(apple_data, "Apple")
+ttwo_prices <- as.numeric(ttwo_data$adjusted)
 
-ttwo_results <- compare_models(ttwo_data, "Take-Two")
-#MAE – Mean Absolute Error#
-#RMSE – Root Mean Squared Error#
+ttwo_prices <- na.omit(ttwo_prices)
 
-#The Naïve, Drift and ARIMA models were compared using RMSE and MAE to identify the most suitable forecasting model for Apple and Take-Two Interactive. For both companies, the Drift model produced the lowest RMSE and MAE values, indicating that it provided the most accurate forecasts among the three models tested. For Apple, the Drift model achieved an RMSE of 7.81 and an MAE of 6.84. For Take-Two Interactive, it achieved an RMSE of 13.68 and an MAE of 11.95. Therefore, the Drift model was selected as the best-performing model for both companies based on the test data.
+n_ttwo <- length(ttwo_prices)
+
+ttwo_train <- head(ttwo_prices, n_ttwo - 20)
+
+ttwo_test <- tail(ttwo_prices, 20)
+
+
+# Naive model
+ttwo_naive <- naive(ttwo_train, h = 20)
+
+
+# Drift model
+ttwo_drift <- rwf(ttwo_train, h = 20, drift = TRUE)
+
+
+# ARIMA model
+ttwo_arima <- auto.arima(ttwo_train)
+
+ttwo_arima_forecast <- forecast(ttwo_arima, h = 20)
+
+ttwo_results <- data.frame(
+
+  Model = c("Naive", "Drift", "ARIMA"),
+
+  RMSE = c(
+    sqrt(mean((ttwo_test - ttwo_naive$mean)^2)),
+    sqrt(mean((ttwo_test - ttwo_drift$mean)^2)),
+    sqrt(mean((ttwo_test - ttwo_arima_forecast$mean)^2))
+  ),
+
+  MAE = c(
+    mean(abs(ttwo_test - ttwo_naive$mean)),
+    mean(abs(ttwo_test - ttwo_drift$mean)),
+    mean(abs(ttwo_test - ttwo_arima_forecast$mean))
+  )
+)
+
+cat("\nTAKE-TWO FORECASTING RESULTS\n")
+
+print(ttwo_results)
+
+# ==========================================
+# 10. IDENTIFY THE PREFERRED MODELS
+# ==========================================
+
+cat("\nPREFERRED MODEL FOR APPLE\n")
+
+print(apple_results[which.min(apple_results$RMSE), ])
+
+
+cat("\nPREFERRED MODEL FOR TAKE-TWO\n")
+
+print(ttwo_results[which.min(ttwo_results$RMSE), ])
